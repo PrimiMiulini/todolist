@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Tugas baru{% endblock %}
+{% block content %}
+<section class="formpage">
+  <h1>{% if current_user.role == 'staff' %}Tugas harian baru{% else %}Beri tugas ke staff{% endif %}</h1>
+
+  {% if current_user.role == 'manager' and not staff %}
+    <p class="empty">Belum ada staff di bawah Anda, jadi belum ada yang bisa diberi tugas.</p>
+  {% else %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% if current_user.role == 'manager' %}
+    <label>Staff
+      <select name="assigned_to" required>
+        <option value="">Pilih staff</option>
+        {% for s in staff %}
+          <option value="{{ s.id }}" {{ 'selected' if form.get('assigned_to')|string == s.id|string }}>{{ s.full_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+
+    <label>Judul
+      <input name="title" maxlength="150" value="{{ form.get('title', '') }}" required>
+    </label>
+    <label>Deskripsi
+      <textarea name="description" rows="4">{{ form.get('description', '') }}</textarea>
+    </label>
+    <div class="row">
+      <label>Deadline
+        <input type="date" name="deadline" value="{{ form.get('deadline', '') }}">
+      </label>
+      <label>Prioritas
+        <select name="priority">
+          {% for p in ['rendah', 'sedang', 'tinggi'] %}
+            <option value="{{ p }}" {{ 'selected' if form.get('priority', 'sedang') == p }}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <button class="btn primary">Simpan tugas</button>
+    <a class="btn" href="{{ url_for('task_list') }}">Batal</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

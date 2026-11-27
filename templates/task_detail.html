@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<section class="formpage">
+  <p><a href="{{ url_for('task_list') }}">Kembali</a></p>
+  <h1>{{ task.title }}</h1>
+  <dl class="meta">
+    <dt>Untuk</dt><dd>{{ task.assignee.full_name }}</dd>
+    <dt>Dari</dt><dd>{% if task.given_by_manager %}{{ task.creator.full_name }}{% else %}Diri sendiri{% endif %}</dd>
+    <dt>Prioritas</dt><dd><span class="badge prio-{{ task.priority }}">{{ task.priority }}</span></dd>
+    <dt>Deadline</dt><dd>{{ task.deadline.strftime('%d/%m/%Y') if task.deadline else '-' }}</dd>
+    <dt>Status</dt><dd>{{ 'Selesai' if task.status == 'selesai' else 'Belum selesai' }}</dd>
+  </dl>
+  {% if task.description %}<p class="desc">{{ task.description }}</p>{% endif %}
+
+  <h2>Riwayat</h2>
+  <ul class="timeline">
+    {% for l in task.logs %}
+      <li>
+        <span class="muted">{{ l.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+        {% if l.action == 'dibuat' %}
+          {{ l.by_name }} membuat tugas ini untuk {{ l.to_name }}.
+        {% elif l.action == 'dipindahkan' %}
+          {{ l.by_name }} memindahkan tugas dari {{ l.from_name }} ke {{ l.to_name }}.
+        {% else %}
+          {{ l.by_name }} menandai tugas selesai.
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

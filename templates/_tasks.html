@@ -1,0 +1,64 @@
+{% macro task_table(tasks) %}
+{% if not tasks %}
+  <p class="empty">Belum ada tugas di sini.</p>
+{% else %}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Tugas</th><th>Untuk</th><th>Dari</th><th>Prioritas</th>
+      <th>Deadline</th><th>Status</th><th>Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for t in tasks %}
+    <tr class="{{ 'done' if t.status == 'selesai' }}">
+      <td>
+        <a href="{{ url_for('task_detail', task_id=t.id) }}"><strong>{{ t.title }}</strong></a>
+        {% if t.description %}<div class="muted small">{{ t.description|truncate(90) }}</div>{% endif %}
+      </td>
+      <td>{{ t.assignee.full_name }}</td>
+      <td>{% if t.given_by_manager %}{{ t.creator.full_name }}{% else %}Diri sendiri{% endif %}</td>
+      <td><span class="badge prio-{{ t.priority }}">{{ t.priority }}</span></td>
+      <td>
+        {% if t.deadline %}{{ t.deadline.strftime('%d/%m/%Y') }}
+          {% if t.is_overdue %}<span class="badge late">terlambat</span>{% endif %}
+        {% else %}-{% endif %}
+      </td>
+      <td>{{ 'Selesai' if t.status == 'selesai' else 'Belum' }}</td>
+      <td class="actions">
+        {% if t.status == 'belum' and current_user.role == 'staff' and t.assigned_to == current_user.id %}
+          <form method="post" action="{{ url_for('task_complete', task_id=t.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small ok">Selesaikan</button>
+          </form>
+        {% endif %}
+
+        {% if current_user.role == 'manager' and t.created_by == current_user.id and t.status == 'belum' and staff|length > 1 %}
+          <form method="post" action="{{ url_for('task_move', task_id=t.id) }}" class="inline move">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="to_staff_id" required aria-label="Pindahkan ke staf">
+              <option value="">Pindahkan ke...</option>
+              {% for s in staff if s.id != t.assigned_to %}
+                <option value="{{ s.id }}">{{ s.full_name }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn small">Pindahkan</button>
+          </form>
+        {% endif %}
+
+        {% if t.given_by_manager and (current_user.role == 'superadmin' or (current_user.role == 'manager' and t.created_by == current_user.id)) %}
+          <form method="post" action="{{ url_for('task_delete', task_id=t.id) }}" class="inline"
+                onsubmit="return confirm('Hapus tugas ini?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small danger">Hapus</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Kelola akun{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Kelola akun</h1></div>
+
+<section class="card">
+  <h2>Buat akun baru</h2>
+  <form method="post" class="row wrap">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username <input name="username" required></label>
+    <label>Nama lengkap <input name="full_name" required></label>
+    <label>Password <input type="password" name="password" minlength="6" autocomplete="new-password" required></label>
+    <label>Role
+      <select name="role" id="role" required>
+        <option value="staff">staff</option>
+        <option value="manager">manager</option>
+        <option value="superadmin">superadmin</option>
+      </select>
+    </label>
+    <label id="manager-field">Manager
+      <select name="manager_id">
+        <option value="">Pilih manager</option>
+        {% for m in managers %}<option value="{{ m.id }}">{{ m.full_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn primary">Buat akun</button>
+  </form>
+</section>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Manager</th><th>Aksi</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.full_name }}</td>
+      <td>{{ u.username }}</td>
+      <td><span class="badge role-{{ u.role }}">{{ u.role }}</span></td>
+      <td>
+        {% if u.role == 'staff' %}
+          <form method="post" action="{{ url_for('user_set_manager', user_id=u.id) }}" class="inline move">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="manager_id" aria-label="Manager untuk {{ u.full_name }}">
+              {% if not u.manager_id %}<option value="">(belum ada manager)</option>{% endif %}
+              {% for m in managers %}
+                <option value="{{ m.id }}" {{ 'selected' if u.manager_id == m.id }}>{{ m.full_name }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn small">Ubah</button>
+          </form>
+        {% else %}-{% endif %}
+      </td>
+      <td>
+        {% if u.id != current_user.id %}
+        <form method="post" action="{{ url_for('user_delete', user_id=u.id) }}" class="inline"
+              onsubmit="return confirm('Hapus akun {{ u.username }}? Tugas yang terkait akun ini ikut terhapus.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small danger">Hapus</button>
+        </form>
+        {% else %}<span class="muted small">akun Anda</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<script>
+  const role = document.getElementById('role');
+  const field = document.getElementById('manager-field');
+  function sync() { field.style.display = role.value === 'staff' ? '' : 'none'; }
+  role.addEventListener('change', sync); sync();
+</script>
+{% endblock %}

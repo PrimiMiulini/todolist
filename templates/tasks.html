@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_tasks.html" import task_table with context %}
+{% block title %}Tugas{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>
+    {% if current_user.role == 'superadmin' %}Semua tugas
+    {% elif current_user.role == 'manager' %}Tugas tim Anda
+    {% else %}Tugas saya{% endif %}
+  </h1>
+  {% if current_user.role != 'superadmin' %}
+    <a class="btn primary" href="{{ url_for('task_new') }}">Tugas baru</a>
+  {% endif %}
+</div>
+
+{% if current_user.role == 'manager' and not staff %}
+  <p class="empty">Belum ada staff di bawah Anda. Minta superadmin menambahkan staff ke akun Anda.</p>
+{% else %}
+  {{ task_table(tasks) }}
+{% endif %}
+{% endblock %}

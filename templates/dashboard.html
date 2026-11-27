@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Dashboard</h1>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><b>{{ stats.total }}</b><span>total tugas</span></div>
+  <div class="kpi"><b>{{ stats.belum }}</b><span>belum selesai</span></div>
+  <div class="kpi"><b>{{ stats.selesai }}</b><span>selesai</span></div>
+  <div class="kpi {{ 'warn' if stats.terlambat }}"><b>{{ stats.terlambat }}</b><span>terlambat</span></div>
+  {% if avg_time %}<div class="kpi"><b class="sm">{{ avg_time }}</b><span>rata-rata waktu selesai</span></div>{% endif %}
+</div>
+
+<div class="grid">
+  <section class="card">
+    <h2>Progres tugas</h2>
+    <div class="donut-wrap">
+      <div class="donut" style="--p: {{ stats.persen }}"><span>{{ stats.persen }}%</span></div>
+      <ul class="legend">
+        <li><i class="dot ok"></i>{{ stats.selesai }} selesai</li>
+        <li><i class="dot rest"></i>{{ stats.belum }} belum selesai</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Selesai dalam 7 hari terakhir</h2>
+    <div class="vbars">
+      {% for d in trend %}
+        <div class="vbar">
+          <span class="n">{{ d.n }}</span>
+          <div class="track"><i style="height: {{ (d.n * 100 / trend_max)|round|int }}%"></i></div>
+          <span class="lbl">{{ d.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Belum selesai per prioritas</h2>
+    {% for p in prio %}
+      <div class="hbar">
+        <span class="name">{{ p.name }}</span>
+        <div class="bar"><i class="prio-fill-{{ p.name }}" style="width: {{ (p.n * 100 / prio_max)|round|int }}%"></i></div>
+        <span class="count">{{ p.n }}</span>
+      </div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Deadline terdekat</h2>
+    {% if not upcoming %}
+      <p class="muted">Tidak ada tugas berdeadline yang belum selesai.</p>
+    {% else %}
+      <ul class="deadlines">
+        {% for t in upcoming %}
+          <li>
+            <a href="{{ url_for('task_detail', task_id=t.id) }}">{{ t.title }}</a>
+            <span class="muted small">
+              {% if current_user.role != 'staff' %}{{ t.assignee.full_name }} · {% endif %}{{ t.deadline.strftime('%d/%m/%Y') }}
+            </span>
+            {% if t.is_overdue %}<span class="badge late">terlambat</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  {% if current_user.role != 'staff' %}
+  <section class="card wide">
+    <h2>Staff dengan tugas selesai terbanyak</h2>
+    {% if not leaderboard %}
+      <p class="muted">Belum ada tugas dari manager yang diselesaikan.</p>
+    {% else %}
+      <ol class="rank">
+        {% for r in leaderboard %}
+          <li>
+            <span class="who">{{ r.user.full_name }}</span>
+            <span class="muted">{{ r.done }} dari {{ r.total }} tugas · {{ r.rate }}%</span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+    <p class="muted small">Hanya tugas yang diberikan manager yang dihitung.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Penyelesaian per staff</h2>
+    {% if not per_staff %}
+      <p class="muted">Belum ada tugas dari manager untuk ditampilkan.</p>
+    {% else %}
+      <ul class="legend inline">
+        <li><i class="dot ok"></i>selesai</li>
+        <li><i class="dot open"></i>belum selesai</li>
+        <li><i class="dot late"></i>terlambat</li>
+      </ul>
+      {% for r in per_staff %}
+        <div class="hbar">
+          <span class="name">{{ r.user.full_name }}</span>
+          <div class="bar stack">
+            <i class="seg ok" style="width: {{ (r.done * 100 / r.total)|round|int }}%"></i>
+            <i class="seg open" style="width: {{ (r.open * 100 / r.total)|round|int }}%"></i>
+            <i class="seg late" style="width: {{ (r.late * 100 / r.total)|round|int }}%"></i>
+          </div>
+          <span class="count">{{ r.done }}/{{ r.total }}</span>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
